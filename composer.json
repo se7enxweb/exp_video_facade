@@ -1,0 +1,46 @@
+{
+    "name": "se7enxweb/exp_video_facade",
+    "description": "Exponential Video Facade: click-to-load YouTube and Vimeo videos. A local poster and a play button instead of the player, which loads only when the visitor presses play. Rich text custom tag, template operators, URL parser.",
+    "type": "exponential-extension",
+    "version": "1.0.0",
+    "keywords": [
+        "Exponential",
+        "extension",
+        "video",
+        "youtube",
+        "vimeo",
+        "facade",
+        "lazy loading",
+        "privacy",
+        "performance",
+        "custom tag"
+    ],
+    "homepage": "https://github.com/se7enxweb/exp_video_facade",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "7x",
+            "homepage": "https://se7enx.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/se7enxweb/exp_video_facade/issues",
+        "source": "https://github.com/se7enxweb/exp_video_facade",
+        "docs": "https://github.com/se7enxweb/exp_video_facade/tree/main/doc",
+        "security": "https://github.com/se7enxweb/exp_video_facade/blob/main/SECURITY.md"
+    },
+    "require": {
+        "php": ">=7.4",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "se7enxweb/exponential-legacy-installer": "^2.2.6"
+    },
+    "suggest": {
+        "se7enxweb/exp_oe_tiptap": "Edits the video_facade custom tag in the Tiptap editor engine, as TinyMCE does"
+    },
+    "extra": {
+        "exponential": { "status": "supported" },
+        "exponential-extension-name": "exp_video_facade",
+        "ezpublish-legacy-extension-name": "exp_video_facade"
+    }
+}

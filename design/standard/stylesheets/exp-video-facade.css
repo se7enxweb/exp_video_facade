@@ -1,0 +1,176 @@
+/* exp_video_facade: the poster, the play button and the caption. Override the custom properties to theme it.
+   Copyright (C) 1998 - 2026 Exponential Foundation and 7x; GNU General Public License v2.0 (or any later version) */
+
+.exp-vf {
+    --exp-vf-ratio: 16 / 9;
+    --exp-vf-max-width: 100%;
+    --exp-vf-radius: 0.5rem;
+    --exp-vf-stage-bg: #111827;
+    --exp-vf-button-bg: rgba(17, 24, 39, 0.82);
+    --exp-vf-button-bg-hover: #cc0000;
+    --exp-vf-button-fg: #ffffff;
+    --exp-vf-focus: #2563eb;
+    --exp-vf-caption-fg: inherit;
+    --exp-vf-notice-fg: #4b5563;
+    margin: 1.5rem 0;
+    max-width: var(--exp-vf-max-width);
+}
+
+.exp-vf--portrait {
+    --exp-vf-ratio: 9 / 16;
+    --exp-vf-max-width: 22rem;
+}
+
+.exp-vf--vimeo {
+    --exp-vf-button-bg-hover: #00adef;
+}
+
+@media (prefers-color-scheme: dark) {
+    .exp-vf {
+        --exp-vf-notice-fg: #9ca3af;
+        --exp-vf-focus: #60a5fa;
+    }
+}
+
+/* designs with an explicit dark switch */
+[data-exp-theme="dark"] .exp-vf,
+[data-bs-theme="dark"] .exp-vf,
+[data-theme="dark"] .exp-vf {
+    --exp-vf-notice-fg: #9ca3af;
+    --exp-vf-focus: #60a5fa;
+}
+
+[data-exp-theme="light"] .exp-vf,
+[data-bs-theme="light"] .exp-vf,
+[data-theme="light"] .exp-vf {
+    --exp-vf-notice-fg: #4b5563;
+    --exp-vf-focus: #2563eb;
+}
+
+.exp-vf__stage {
+    position: relative;
+    aspect-ratio: var(--exp-vf-ratio);
+    overflow: hidden;
+    border-radius: var(--exp-vf-radius);
+    background: var(--exp-vf-stage-bg);
+}
+
+/* browsers without aspect-ratio (before 2021) */
+@supports not (aspect-ratio: 1 / 1) {
+    .exp-vf__stage { height: 0; padding-top: 56.25%; }
+    .exp-vf--portrait .exp-vf__stage { padding-top: 177.78%; }
+}
+
+.exp-vf__poster,
+.exp-vf__frame,
+.exp-vf__play {
+    position: absolute;
+    inset: 0;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.exp-vf__poster {
+    object-fit: cover;
+    display: block;
+}
+
+.exp-vf__play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--exp-vf-button-fg);
+    text-decoration: none;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0) 40%);
+}
+
+/* stronger than a design's rich text link rules (underlines, borders, focus backgrounds), which would draw on the poster */
+.exp-vf .exp-vf__stage a.exp-vf__play,
+.exp-vf .exp-vf__stage a.exp-vf__play:hover,
+.exp-vf .exp-vf__stage a.exp-vf__play:focus,
+.exp-vf .exp-vf__stage a.exp-vf__play:active {
+    border: 0;
+    box-shadow: none;
+    text-decoration: none;
+    color: var(--exp-vf-button-fg);
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0) 40%);
+}
+
+/* Designs often paint every focused link with a solid background, sometimes marked !important; on the play link
+   that would hide the poster. The facade draws its own focus ring (below), so the poster stays visible. */
+.exp-vf .exp-vf__stage a.exp-vf__play:focus-visible {
+    background-color: transparent !important;
+    color: var(--exp-vf-button-fg) !important;
+}
+
+.exp-vf__icon {
+    width: 68px;
+    height: 48px;
+    max-width: 30%;
+    transition: transform 0.15s ease-out;
+}
+
+.exp-vf__icon-bg {
+    fill: var(--exp-vf-button-bg);
+    transition: fill 0.15s ease-out;
+}
+
+.exp-vf__icon-fg {
+    fill: var(--exp-vf-button-fg);
+}
+
+.exp-vf__play:hover .exp-vf__icon-bg,
+.exp-vf__play:focus-visible .exp-vf__icon-bg {
+    fill: var(--exp-vf-button-bg-hover);
+}
+
+.exp-vf__play:hover .exp-vf__icon,
+.exp-vf__play:focus-visible .exp-vf__icon {
+    transform: scale(1.08);
+}
+
+.exp-vf__play:focus {
+    outline: none;
+}
+
+.exp-vf__play:focus-visible {
+    outline: 3px solid var(--exp-vf-focus);
+    outline-offset: -3px;
+    border-radius: var(--exp-vf-radius);
+}
+
+.exp-vf__caption {
+    margin-top: 0.5rem;
+    color: var(--exp-vf-caption-fg);
+    font-size: 0.95em;
+}
+
+.exp-vf__title {
+    display: block;
+    font-weight: 600;
+}
+
+.exp-vf__text > :first-child { margin-top: 0; }
+.exp-vf__text > :last-child { margin-bottom: 0; }
+
+.exp-vf__notice {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--exp-vf-notice-fg);
+    font-size: 0.85em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .exp-vf__icon,
+    .exp-vf__icon-bg {
+        transition: none;
+    }
+}
+
+@media print {
+    .exp-vf__play { display: none; }
+}
