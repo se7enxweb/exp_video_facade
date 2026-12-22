@@ -2,7 +2,7 @@
     "name": "se7enxweb/exp_video_facade",
     "description": "Exponential Video Facade: click-to-load YouTube and Vimeo videos. A local poster and a play button instead of the player, which loads only when the visitor presses play. Rich text custom tag, template operators, URL parser.",
     "type": "exponential-extension",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "keywords": [
         "Exponential",
         "extension",

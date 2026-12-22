@@ -17,7 +17,7 @@
  */
 class expVideoFacade
 {
-    const VERSION = '1.0.0';
+    const VERSION = '1.0.1';
 
     /** The i18n context of every string this extension writes. */
     const I18N = 'extension/exp_video_facade';

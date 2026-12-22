@@ -20,7 +20,7 @@ The package type `exponential-extension` installs it into `extension/exp_video_f
 Clone or unpack the release into `extension/exp_video_facade`:
 
 ```bash
-git clone --branch v1.0.0 https://github.com/se7enxweb/exp_video_facade.git extension/exp_video_facade
+git clone --branch v1.0.1 https://github.com/se7enxweb/exp_video_facade.git extension/exp_video_facade
 ```
 
 ## Activate

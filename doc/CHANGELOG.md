@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-22)
+
+- Updated: clearing the cache removes posters, metadata and failure markers through the cluster file handler too
+  (also on a node without a local copy); the failure marker is shared by every node of a cluster.
+
 ## 1.0.0 (2026-12-13)
 
 First release.
