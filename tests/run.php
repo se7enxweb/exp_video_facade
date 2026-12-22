@@ -173,5 +173,50 @@ check( 'allow: oEmbed hosts', expVideoFacadeThumbnail::urlAllowed( 'https://vime
                               && expVideoFacadeThumbnail::urlAllowed( 'https://www.youtube.com/oembed?url=x', false, $hosts ) );
 check( 'allow: image host not for JSON', !expVideoFacadeThumbnail::urlAllowed( 'https://i.ytimg.com/x', false, $hosts ) );
 
+// --- a clustered site: posters and failure markers that live only in the cluster, not in this node's folder
+class eZSys { public static function storageDirectory() { return 'var/exp_video_facade_test_no_such_dir/storage'; } }
+class eZClusterFileHandler
+{
+    public static $files = array();
+    public static $deleted = array();
+    public $path;
+    public static function instance( $path = false ) { $h = new self(); $h->path = $path; return $h; }
+    public function exists() { return isset( self::$files[$this->path] ); }
+    public function mtime() { return self::$files[$this->path]['mtime']; }
+    public function storeContents( $bytes, $scope, $mime, $local = false ) { self::$files[$this->path] = array( 'bytes' => $bytes, 'mtime' => time() ); }
+    public function delete() { unset( self::$files[$this->path] ); }
+    public function fileDelete( $dir, $prefix = false )
+    {
+        self::$deleted[] = $dir . '/' . $prefix;
+        foreach ( array_keys( self::$files ) as $path )
+            if ( strpos( $path, $dir . '/' . $prefix ) === 0 )
+                unset( self::$files[$path] );
+    }
+}
+$dir = expVideoFacadeThumbnail::directory();
+$C = 'eZClusterFileHandler';
+$C::$files[$dir . '/youtube-abc-hqdefault.jpeg'] = array( 'bytes' => 'x', 'mtime' => time() );
+$C::$files[$dir . '/vimeo-123.json'] = array( 'bytes' => '{}', 'mtime' => time() );
+$C::$files[$dir . '/other.txt'] = array( 'bytes' => 'keep', 'mtime' => time() );
+check( 'clear: no local folder is fine', expVideoFacadeThumbnail::clearCache() === true );
+check( 'clear: cluster-only posters removed', !isset( $C::$files[$dir . '/youtube-abc-hqdefault.jpeg'] ) && !isset( $C::$files[$dir . '/vimeo-123.json'] ) );
+check( 'clear: other files kept', isset( $C::$files[$dir . '/other.txt'] ) );
+
+$call = function ( $method, $marker ) {
+    $m = new ReflectionMethod( 'expVideoFacadeThumbnail', $method );
+    if ( PHP_VERSION_ID < 80100 )
+        $m->setAccessible( true );
+    return $m->invoke( null, $marker );
+};
+$marker = $dir . '/youtube-abc-hqdefault.fail';
+check( 'fail marker: none yet', $call( 'failedRecently', $marker ) === false );
+$call( 'markFailed', $marker );
+check( 'fail marker: stored in the cluster', isset( $C::$files[$marker] ) );
+check( 'fail marker: seen by every node', $call( 'failedRecently', $marker ) === true );
+$C::$files[$marker]['mtime'] = time() - 7200;
+check( 'fail marker: retried after RetryAfter', $call( 'failedRecently', $marker ) === false );
+$call( 'forgetFailure', $marker );
+check( 'fail marker: removed after a success', !isset( $C::$files[$marker] ) );
+
 echo ( $fail ? "FAIL" : "PASS" ) . ": $n checks, $fail failed\n";
 exit( $fail ? 1 : 0 );

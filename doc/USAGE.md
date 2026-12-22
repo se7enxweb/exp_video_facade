@@ -103,7 +103,9 @@ Dark values follow `prefers-color-scheme`, and a `data-exp-theme`, `data-bs-them
 - **Persistent worker engines and root command lines**: posters written as root are handed to the owner of the
   storage folder, so PHP-FPM can replace them later.
 - **Clusters**: posters are stored through the cluster file handler, so every node serves the same file; the
-  metadata (title, size) is stored next to it.
+  metadata (title, size) and the failure marker are stored next to it, so every node waits `RetryAfter` after a
+  failed lookup. Clearing the cache (`--clear-id=videofacade`) removes them from the cluster too, also on a node
+  that has no local copy.
 - **A video that is deleted, private or has embedding disabled** gets the placeholder, and is looked up again after
   `RetryAfter` seconds. YouTube's oEmbed refuses titles for such videos; the poster is still tried directly.
 - **Shorts** are drawn upright (9:16) and narrower; set `--exp-vf-max-width` on `.exp-vf--portrait` to change that.

@@ -49,8 +49,7 @@ class expVideoFacadeThumbnail
         if ( $meta !== null && isset( $meta['file'] ) && self::storedFileExists( $dir . '/' . $meta['file'] ) )
             return self::result( $dir . '/' . $meta['file'], $meta );
 
-        if ( is_file( $dir . '/' . $key . '.fail' )
-             && filemtime( $dir . '/' . $key . '.fail' ) > time() - (int)expVideoFacade::setting( 'ThumbnailSettings', 'RetryAfter', 3600 ) )
+        if ( self::failedRecently( $dir . '/' . $key . '.fail' ) )
             return self::placeholder( $meta );
         if ( !self::budgetLeft() )
             return self::placeholder( $meta );
@@ -71,8 +70,7 @@ class expVideoFacadeThumbnail
         $type = $image !== false ? self::imageType( $image ) : '';
         if ( $type === '' )
         {
-            @touch( $dir . '/' . $key . '.fail' );
-            self::giveToStorageOwner( $dir . '/' . $key . '.fail' );
+            self::markFailed( $dir . '/' . $key . '.fail' );
             if ( class_exists( 'eZDebug' ) )
                 eZDebug::writeNotice( "No poster image for $key, retried after the RetryAfter delay", __METHOD__ );
             return self::placeholder( $meta );
@@ -86,8 +84,7 @@ class expVideoFacadeThumbnail
         if ( !self::store( $file, $image, 'image/' . $type ) )
             return self::placeholder( $meta );
         self::store( $dir . '/' . $key . '.json', json_encode( $meta ), 'application/json' );
-        if ( is_file( $dir . '/' . $key . '.fail' ) )
-            @unlink( $dir . '/' . $key . '.fail' );
+        self::forgetFailure( $dir . '/' . $key . '.fail' );
         return self::result( $file, $meta );
     }
 
@@ -150,6 +147,14 @@ class expVideoFacadeThumbnail
     public static function clearCache( $cacheItem = null )
     {
         $dir = self::directory();
+        // Through the cluster file handler first, by name prefix: on a clustered site (DFS) a poster, its metadata or
+        // a failure marker may exist only in the cluster and not in this node's folder, which may not exist at all
+        if ( class_exists( 'eZClusterFileHandler' ) )
+        {
+            $cluster = eZClusterFileHandler::instance();
+            foreach ( array( 'youtube-', 'vimeo-' ) as $prefix )
+                $cluster->fileDelete( $dir, $prefix );
+        }
         if ( !is_dir( $dir ) )
             return true;
         $ok = true;
@@ -343,6 +348,55 @@ class expVideoFacadeThumbnail
             self::$BudgetSpent = 0.0;
         }
         return self::$BudgetSpent < (float)expVideoFacade::setting( 'ThumbnailSettings', 'RequestBudget', 5 );
+    }
+
+    /**
+     * Whether a lookup failed less than RetryAfter seconds ago: its marker, read through the cluster file handler so
+     * every node of a clustered site waits, not only the one that tried.
+     *
+     * @param string $marker
+     * @return bool
+     */
+    protected static function failedRecently( $marker )
+    {
+        $since = time() - (int)expVideoFacade::setting( 'ThumbnailSettings', 'RetryAfter', 3600 );
+        if ( is_file( $marker ) && filemtime( $marker ) > $since )
+            return true;
+        if ( !class_exists( 'eZClusterFileHandler' ) )
+            return false;
+        $handler = eZClusterFileHandler::instance( $marker );
+        return $handler->exists() && (int)$handler->mtime() > $since;
+    }
+
+    /**
+     * Leaves the failure marker of a lookup, through the cluster file handler (its time is the failure's time).
+     *
+     * @param string $marker
+     */
+    protected static function markFailed( $marker )
+    {
+        if ( class_exists( 'eZClusterFileHandler' ) )
+            self::store( $marker, (string)time(), 'text/plain' );
+        else
+            @touch( $marker );
+        self::giveToStorageOwner( $marker );
+    }
+
+    /**
+     * Removes the failure marker of a lookup that has now succeeded, on every node.
+     *
+     * @param string $marker
+     */
+    protected static function forgetFailure( $marker )
+    {
+        if ( class_exists( 'eZClusterFileHandler' ) )
+        {
+            $handler = eZClusterFileHandler::instance( $marker );
+            if ( $handler->exists() )
+                $handler->delete();
+        }
+        if ( is_file( $marker ) )
+            @unlink( $marker );
     }
 
     protected static function storedFileExists( $file )
